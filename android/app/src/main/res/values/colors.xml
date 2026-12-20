@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#151587</color>
+    <color name="storyglass_dark_background">#14110F</color>
+    <color name="storyglass_light_background">#FFF8F2</color>
+</resources>

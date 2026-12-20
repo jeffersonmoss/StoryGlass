@@ -1,0 +1,201 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "StoryGlass Complete Book v1 manifest",
+  "description": "Structural checks for manifest.json only. See complete-book.md for ZIP, UTF-16, identity, member and cross-field checks.",
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "minLength": 64,
+      "maxLength": 64,
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "edition",
+    "sourceName",
+    "members"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "storyglass-complete-book-v1"
+    },
+    "edition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "editionId",
+        "sourceSha256",
+        "canonicalSha256",
+        "extractionProfile",
+        "canonicalLength",
+        "paragraphCount"
+      ],
+      "properties": {
+        "editionId": {
+          "$ref": "#/$defs/sha256"
+        },
+        "sourceSha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "canonicalSha256": {
+          "$ref": "#/$defs/sha256"
+        },
+        "extractionProfile": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]+$"
+        },
+        "canonicalLength": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "paragraphCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        }
+      }
+    },
+    "sourceName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "pattern": "^[^/\\\\\\x00-\\x1f\\x7f-\\x9f]*\\.[a-zA-Z0-9]{1,12}$",
+      "not": {
+        "pattern": "\\.([cC][bB]|[sS][gG]|[sS][tT][oO][rR][yY][aA][uU][dD][iI][oO])$"
+      }
+    },
+    "members": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "book"
+      ],
+      "properties": {
+        "book": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path",
+            "byteLength",
+            "sha256"
+          ],
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^book\\.[a-z0-9]{1,12}$"
+            },
+            "byteLength": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 67108864
+            },
+            "sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        },
+        "storyBible": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path",
+            "byteLength",
+            "sha256"
+          ],
+          "properties": {
+            "path": {
+              "const": "story-bible.md"
+            },
+            "byteLength": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 16777216
+            },
+            "sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        },
+        "storyBundle": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path",
+            "byteLength",
+            "sha256"
+          ],
+          "properties": {
+            "path": {
+              "const": "story-bible.storybundle"
+            },
+            "byteLength": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 67108864
+            },
+            "sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        },
+        "audiobook": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "path",
+            "byteLength",
+            "sha256"
+          ],
+          "properties": {
+            "path": {
+              "const": "audiobook.storyaudio"
+            },
+            "byteLength": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 69793218560
+            },
+            "sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        }
+      }
+    },
+    "readingPosition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "canonicalOffset",
+        "narrationCanonicalOffset",
+        "manualReadingPosition"
+      ],
+      "properties": {
+        "canonicalOffset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "narrationCanonicalOffset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "manualReadingPosition": {
+          "type": "boolean"
+        }
+      }
+    },
+    "readingStartOffset": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647
+    }
+  }
+}

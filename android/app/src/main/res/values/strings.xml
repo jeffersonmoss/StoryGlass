@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">StoryGlass</string>
+    <string name="library">Library</string>
+    <string name="settings">Settings</string>
+    <string name="instructions">Instructions</string>
+    <string name="reader_more">More reader actions</string>
+    <string name="reader_rewind">Rewind 10 seconds</string>
+    <string name="reader_play">Play</string>
+    <string name="reader_pause">Pause</string>
+    <string name="reader_recenter">Recenter narration</string>
+    <string name="reader_bookmark">Add bookmark</string>
+    <string name="reader_voice">Installed narration voice</string>
+    <string name="reader_voice_preview">Preview installed voice</string>
+</resources>

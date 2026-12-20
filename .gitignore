@@ -1,0 +1,46 @@
+.DS_Store
+*.iml
+.idea/
+.gradle/
+.gradle-user-home/
+.kotlin/
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+.test-user-home/
+.android-user-home/
+build/
+local.properties
+captures/
+*.jks
+*.keystore
+*.apk
+*.aab
+*.apks
+*.pem
+*.p12
+*.sgd
+__pycache__/
+.pytest_cache/
+.venv/
+.env*
+*.sqlite*
+*.db*
+*.epub
+*.mobi
+*.cb
+*.storyaudio
+*.storybundle
+*.zip
+*.wav
+*.mp3
+*.opus
+*.log
+demo-output/
+!examples/The Fourth Bell.cb
+!examples/The Fourth Bell.epub
+*.jsonl
+records.json
+ledger.json
+*Plot Bible.md

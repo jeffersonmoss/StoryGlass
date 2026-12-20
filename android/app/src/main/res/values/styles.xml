@@ -1,0 +1,9 @@
+<resources>
+    <style name="Theme.StoryGlass" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowBackground">@color/storyglass_dark_background</item>
+        <item name="android:statusBarColor">@color/storyglass_dark_background</item>
+        <item name="android:navigationBarColor">@color/storyglass_dark_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
