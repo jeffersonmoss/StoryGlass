@@ -38,13 +38,18 @@ class AudiobookPersistenceTest {
             "/private/source", "/private/canonical", 2
         ))
         val first = attachment("d".repeat(64), editionId, 3)
-        val second = attachment("e".repeat(64), editionId, 4)
+        val second = attachment("e".repeat(64), editionId, 4).copy(manifestSha256 = "1".repeat(64))
+        assertNull(dao.audiobookManifestForBook(bookId))
         dao.activateAudiobookAttachment(first)
         assertEquals(first, dao.audiobookAttachmentForEdition(editionId))
+        assertEquals(first.manifestSha256, dao.audiobookManifestForBook(bookId))
+        assertNull(dao.audiobookManifestForBook("another-book"))
         dao.activateAudiobookAttachment(second)
         assertEquals(second, dao.audiobookAttachmentForEdition(editionId))
+        assertEquals(second.manifestSha256, dao.audiobookManifestForBook(bookId))
         dao.deleteExactBook(bookId)
         assertNull(dao.audiobookAttachmentForEdition(editionId))
+        assertNull(dao.audiobookManifestForBook(bookId))
     }
 
     @Test fun entityUsesSchemaSpecificCueCapacity() {

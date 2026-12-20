@@ -707,6 +707,10 @@ interface StoryGlassDao {
     @Query("SELECT * FROM audiobook_attachments WHERE editionId = :editionId LIMIT 1")
     suspend fun audiobookAttachmentForEdition(editionId: String): AudiobookAttachmentEntity?
 
+    @Query("""SELECT a.manifestSha256 FROM imported_editions e
+        JOIN audiobook_attachments a ON a.editionId = e.editionId WHERE e.bookId = :bookId""")
+    suspend fun audiobookManifestForBook(bookId: String): String?
+
     @Query("SELECT storageRootPath FROM audiobook_attachments")
     suspend fun audiobookStorageRoots(): List<String>
 

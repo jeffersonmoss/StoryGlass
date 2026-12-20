@@ -155,7 +155,7 @@ class NarrationService : MediaSessionService() {
     private var activeCanonicalText: String? = null
     private var activePageIndex: PageIndex? = null
     private var lockScreenExcerpt = ""
-    private var activeAudiobookAvailable = false
+    private var activeAudiobookManifest: String? = null
     private var screenOnReceiverRegistered = false
     private val screenOnReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -872,7 +872,9 @@ class NarrationService : MediaSessionService() {
         cancelPocketAsk(resume = false)
         observeProgress(final = true)
         if (activeBookId != null && activeBookId != bookId) endCurrentSession()
-        requestActivation(Activation(bookId, offset))
+        // An in-place audio replacement can reopen the current edition while it plays.
+        val continuePlaying = activeBookId == bookId && source == Source.IMPORTED && player.isPlaying
+        requestActivation(Activation(bookId, if (continuePlaying) currentConfirmedOffset() else offset, continuePlaying))
         return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
     }
 
@@ -1483,7 +1485,7 @@ class NarrationService : MediaSessionService() {
         player.clearMediaItems()
         source = Source.NONE
         activeLength = 0
-        activeAudiobookAvailable = false
+        activeAudiobookManifest = null
         sentenceIndex = null
         activeCanonicalText = null
         activePageIndex = null
@@ -1520,9 +1522,8 @@ class NarrationService : MediaSessionService() {
                     val preparedSentenceIndex = canonical
                         ?.takeIf { it.length == edition.canonicalLength }
                         ?.let(::SentenceBoundaryIndex)
-                    val offersAudio = attached != null || (androidVoice &&
-                        StoryGlassDatabase.get(this@NarrationService).storyGlassDao()
-                            .audiobookAttachmentForEdition(edition.editionId) != null)
+                    val audioManifest = if (androidVoice) repository.audiobookManifestForBook(activation.bookId)
+                        else attached?.entity?.manifestSha256
                     val selectedSource = NarrationSourceSelection.resolve(preference, attached != null)
                     val preparedAttachedEngine = if (
                         selectedSource == CanonicalNarrationEngine.SOURCE_ATTACHED_AUDIOBOOK &&
@@ -1558,7 +1559,7 @@ class NarrationService : MediaSessionService() {
                         activePageIndex = preparedPageIndex
                         sentenceIndex = preparedSentenceIndex
                         activeLength = edition.canonicalLength
-                        activeAudiobookAvailable = offersAudio
+                        activeAudiobookManifest = audioManifest
                         val engine = if (effectiveSource == CanonicalNarrationEngine.SOURCE_ATTACHED_AUDIOBOOK) {
                             requireNotNull(preparedAttachedEngine)
                         } else {
@@ -1972,7 +1973,8 @@ class NarrationService : MediaSessionService() {
             putString(ImportedPlaybackCommands.CANONICAL_SHA256, importedEngine?.identity?.canonicalSha256.orEmpty())
             putString(ImportedPlaybackCommands.SOURCE_KIND, importedEngine?.identity?.sourceKind.orEmpty())
             putBoolean(ImportedPlaybackCommands.ANDROID_NARRATOR_AVAILABLE, ttsReady)
-            putBoolean(ImportedPlaybackCommands.AUDIOBOOK_AVAILABLE, activeAudiobookAvailable)
+            putBoolean(ImportedPlaybackCommands.AUDIOBOOK_AVAILABLE, activeAudiobookManifest != null)
+            putString(ImportedPlaybackCommands.AUDIOBOOK_MANIFEST, activeAudiobookManifest)
             putLong(ImportedPlaybackCommands.SEEK_SEQUENCE, seekSequence)
             putString(PocketPlaybackStateKeys.ASK_PHASE, pocketAsk.snapshot().phase.name)
             putInt(PocketPlaybackStateKeys.CONFIRMED_WORD_END, currentConfirmedWordEnd())
@@ -1988,7 +1990,7 @@ class NarrationService : MediaSessionService() {
         player.pause(); player.clearMediaItems()
         source = Source.NONE; activeBookId = null; activeLength = 0
         activeBookTitle = ""
-        activeAudiobookAvailable = false
+        activeAudiobookManifest = null
         sentenceIndex = null
         activeCanonicalText = null
         activePageIndex = null

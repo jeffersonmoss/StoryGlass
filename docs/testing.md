@@ -44,6 +44,13 @@ adb -s "$serial" shell am instrument -w \
 
 For a manual pass, import [The Fourth Bell](../README.md#try-the-fourth-bell). Check that the word highlight advances as the number of bells increases. Change the font and switch between Scroll and Pages while paused. The word you paused on should stay in view. Close and reopen the reader to check persistence.
 
+### Replace a recording while the app stays open
+
+1. Follow [Build a Complete Book](build-a-book.md) to make the spoken example. Import the plain example EPUB and use its menu to attach `compiled.storybundle` and `spoken.storyaudio` separately.
+2. Play a few seconds of speech, pause, add a bookmark and return to the library. Keep the app running.
+3. Import the [bell recording package](../examples/The%20Fourth%20Bell.cb). The library should show one copy at the prior progress. Reopen it. Playback should still be paused and the bookmark should still exist.
+4. Press Play. Expect bells instead of speech. Reimport the plain EPUB and verify that both attachments remain. Switch back by importing `Spoken.cb`.
+
 ### Listen with the screen off
 
 Use a longer indexed recording for this check. The bell example lasts only 18 seconds.

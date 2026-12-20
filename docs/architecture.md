@@ -31,6 +31,8 @@ The system picker returns a content URI. The app stages a private copy and uses 
 
 The package path checks archive structure and lengths, streams members through digest checks and validates the nested manifests. The app prepares private files before the Room transaction makes them visible. If publication fails, cleanup targets files prepared by that import. Reimporting the same edition preserves local reading and narration positions and bookmarks. A new extraction profile or different source bytes can create a different edition. Matching on title would silently put some readers in the wrong chapter.
 
+The media service can outlive the reader screen. On opening a book the app compares its edition’s stored audio manifest hash with the player’s hash. A different recording or cue index reloads the player at the saved position. An identical reimport can keep the running session. This check reads one database value without scanning the audio file.
+
 ## Reading and listening can disagree
 
 Suppose you pause halfway through a paragraph, then flip back two screens to check a name. The app needs to remember where you looked and where you listened. It also needs to distinguish an estimated highlight from the furthest word it can confirm.

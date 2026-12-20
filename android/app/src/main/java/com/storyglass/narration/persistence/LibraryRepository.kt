@@ -54,6 +54,8 @@ class LibraryRepository(
 
     suspend fun importedEdition(bookId: String): ImportedEditionEntity? = dao.importedEditionForBook(bookId)
 
+    suspend fun audiobookManifestForBook(bookId: String): String? = dao.audiobookManifestForBook(bookId)
+
     suspend fun openBookFromLibrary(bookId: String): BookEntity? =
         dao.openBookTransaction(bookId, now(), SESSION_IDLE_TIMEOUT_MS, newSessionId(),
             dao.importedEditionForBook(bookId)?.let(readingStart))

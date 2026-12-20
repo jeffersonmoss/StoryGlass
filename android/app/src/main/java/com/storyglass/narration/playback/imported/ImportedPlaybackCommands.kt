@@ -23,6 +23,7 @@ object ImportedPlaybackCommands {
     const val SOURCE_KIND = "source_kind"
     const val ANDROID_NARRATOR_AVAILABLE = "android_narrator_available"
     const val AUDIOBOOK_AVAILABLE = "audiobook_available"
+    const val AUDIOBOOK_MANIFEST = "audiobook_manifest_sha256"
     const val SEEK_SEQUENCE = "seek_sequence"
 
     val openBook = SessionCommand(OPEN_BOOK, android.os.Bundle.EMPTY)

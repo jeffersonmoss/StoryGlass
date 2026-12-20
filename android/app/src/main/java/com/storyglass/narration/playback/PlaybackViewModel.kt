@@ -130,7 +130,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun openBook(bookId: String, offset: Int) {
+    fun openBook(bookId: String, offset: Int, audiobookManifest: String?) {
         connect()
         clearPendingImportedSeekIfBookChanged(bookId)
         observedBookId = bookId
@@ -138,7 +138,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
             _importedState.value = null
             _canonicalState.value = null
         }
-        pendingOpen = PendingOpen(bookId, offset)
+        pendingOpen = PendingOpen(bookId, offset, audiobookManifest)
         openRequestGeneration++
         dispatchPendingOpen()
     }
@@ -170,7 +170,10 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
             if (generation != openRequestGeneration || pendingOpen != request) return@stateResult
             val alreadyActive = runCatching { stateFuture.get() }.getOrNull()?.let { result ->
                 result.resultCode == SessionResult.RESULT_SUCCESS &&
-                    result.extras.getString(ImportedPlaybackCommands.BOOK_ID) == request.bookId
+                    request.matches(
+                        result.extras.getString(ImportedPlaybackCommands.BOOK_ID),
+                        result.extras.getString(ImportedPlaybackCommands.AUDIOBOOK_MANIFEST)
+                    )
             } == true
             if (alreadyActive) {
                 pendingOpen = null
@@ -450,6 +453,11 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         private const val SOURCE_SWITCH_REFRESH_DELAY_MS = 500L
     }
 
-    private data class PendingOpen(val bookId: String, val offset: Int)
+    // The service outlives the reader. A replacement recording or cue index can
+    // belong to the same edition while the old player is still paused in memory.
+    internal data class PendingOpen(val bookId: String, val offset: Int, val audiobookManifest: String?) {
+        fun matches(activeBookId: String?, activeManifest: String?) =
+            bookId == activeBookId && audiobookManifest == activeManifest
+    }
     private data class PendingImportedSeek(val bookId: String, val offset: Int, val playAfterSeek: Boolean)
 }

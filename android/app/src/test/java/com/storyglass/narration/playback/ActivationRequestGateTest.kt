@@ -7,6 +7,17 @@ import org.junit.Test
 class ActivationRequestGateTest {
     private data class Request(val id: Int)
 
+    @Test fun sameBookReusesPlaybackOnlyForTheSameRecordingAndCueManifest() {
+        val bare = PlaybackViewModel.PendingOpen("book", 100, null)
+        val linked = bare.copy(audiobookManifest = "new-audio-index")
+        assertTrue(bare.matches("book", null))
+        assertTrue(linked.matches("book", "new-audio-index"))
+        assertFalse(linked.matches("another-book", "new-audio-index"))
+        assertFalse(linked.matches("book", null))
+        assertFalse(linked.matches("book", "old-audio-index"))
+        assertFalse(bare.matches("book", "old-audio-index"))
+    }
+
     @Test fun identicalInFlightRequestIsCoalesced() {
         val gate = ActivationRequestGate<Request>()
         val restore = Request(1)

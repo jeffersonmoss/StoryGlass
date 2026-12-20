@@ -545,7 +545,9 @@ class MainActivity : ComponentActivity() {
                 withFrameNanos { }
                 withFrameNanos { }
                 initialTextReady = true
-                playbackViewModel.openBook(book.bookId, book.narrationResumeOffset)
+                playbackViewModel.openBook(
+                    book.bookId, book.narrationResumeOffset, repository.audiobookManifestForBook(book.bookId)
+                )
             } else {
                 canonicalLoading = false
             }
