@@ -102,7 +102,6 @@ import com.storyglass.narration.voice.VoiceCommands
 import com.storyglass.narration.voice.VoiceCoordinator
 import com.storyglass.narration.voice.VoiceSelectionResult
 import com.storyglass.narration.voice.VoiceSelectionStore
-import com.storyglass.narration.voice.VoiceRoleContract
 import kotlinx.coroutines.runBlocking
 import java.util.UUID
 import java.util.concurrent.Future
@@ -521,28 +520,16 @@ class NarrationService : MediaSessionService() {
     private fun configureInstalledVoices(permit: ServiceLifecycleGate.Permit) {
         if (!lifecycleGate.accepts(permit)) return
         val engine = tts ?: return
-        installedVoices = InstalledVoiceCatalog.from(engine)
-        voiceCoordinator = VoiceCoordinator(voiceStore, voiceBackend())
-        var saved = voiceStore.load()
-        if (voiceStore.loadRoles() == null) {
-            VoiceRoleContract.eligible(installedVoices)?.let { roles ->
-                val nativePrimary = engine.voices.orEmpty().firstOrNull {
-                    it.name == roles.primary.voiceName && it.locale.toLanguageTag().equals(roles.primary.localeTag, true) && !it.isNetworkConnectionRequired
-                }
-                if (nativePrimary != null && engine.setVoice(nativePrimary) == TextToSpeech.SUCCESS && engine.voice?.name == roles.primary.voiceName) {
-                    voiceStore.saveRoles(roles)
-                    voiceStore.saveAccepted(roles.primary)
-                    saved = roles.primary
-                }
-            }
-        }
-        val descriptor = saved?.let { wanted -> installedVoices.firstOrNull { it.identity == wanted } }
-        val voice = descriptor?.let { chosen -> engine.voices.orEmpty().firstOrNull {
-            it.name == chosen.identity.voiceName && it.locale.toLanguageTag() == chosen.identity.localeTag && !it.isNetworkConnectionRequired
-        } }
-        if (descriptor == null || voice == null || engine.setVoice(voice) != TextToSpeech.SUCCESS) {
+        installedVoices = InstalledVoiceCatalog.from(engine, java.util.Locale.getDefault())
+        val backend = voiceBackend()
+        voiceCoordinator = VoiceCoordinator(voiceStore, backend)
+        val saved = voiceStore.load()
+        val selected = InstalledVoiceCatalog.selectForStartup(
+            installedVoices, saved, engine.voice?.name, backend::accept
+        )
+        if (selected == null) {
             ttsReady = false
-            voiceMessage = if (saved == null) "Exact primary and liked backup voices are required" else "Saved installed voice is unavailable; choose another voice"
+            voiceMessage = "Install an offline voice in Android text-to-speech settings"
             return
         }
         ttsReady = true

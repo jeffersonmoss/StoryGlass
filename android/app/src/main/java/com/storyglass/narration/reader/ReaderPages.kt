@@ -179,8 +179,11 @@ internal fun PagedTextViewport(
                 selection.clear()
                 handled = recenter
                 pages.seek(highlight?.start ?: offset)
-            } else if (playing && !follow.suspended && selection.selection == null) {
-                pages.seek(highlight?.start ?: offset, follow = true)
+            } else if (!follow.suspended && selection.selection == null) {
+                // After a cold start the saved offset can be the space just after the
+                // paused word. Its highlight can arrive after the page was laid out.
+                if (playing) pages.seek(highlight?.start ?: offset, follow = true)
+                else if (highlight != null) pages.seek(highlight.start)
             }
         }
         val turn by rememberUpdatedState<(Boolean) -> Boolean> { forward ->

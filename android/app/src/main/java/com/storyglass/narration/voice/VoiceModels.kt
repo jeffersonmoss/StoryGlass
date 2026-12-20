@@ -32,25 +32,3 @@ sealed interface VoiceSelectionResult {
 object VoicePreview {
     const val GENERATED_PHRASE = "The rain had stopped, but the old house still whispered in the wind. Then, without warning, the door opened."
 }
-
-data class InstalledVoiceRoles(
-    val primary: InstalledVoiceIdentity,
-    val likedBackup: InstalledVoiceIdentity
-)
-
-object VoiceRoleContract {
-    const val PRIMARY_NAME = "bn-in-x-bnc-local"
-    const val PRIMARY_LOCALE = "bn-IN"
-    const val LIKED_BACKUP_NAME = "en-us-x-tpc-local"
-    const val LIKED_BACKUP_LOCALE = "en-US"
-
-    fun eligible(voices: List<InstalledVoiceDescriptor>): InstalledVoiceRoles? {
-        val primary = voices.singleOrNull {
-            it.identity.voiceName == PRIMARY_NAME && it.identity.localeTag.equals(PRIMARY_LOCALE, ignoreCase = true)
-        }?.identity ?: return null
-        val backup = voices.singleOrNull {
-            it.identity.voiceName == LIKED_BACKUP_NAME && it.identity.localeTag.equals(LIKED_BACKUP_LOCALE, ignoreCase = true)
-        }?.identity ?: return null
-        return InstalledVoiceRoles(primary, backup).takeIf { primary.enginePackage == backup.enginePackage }
-    }
-}

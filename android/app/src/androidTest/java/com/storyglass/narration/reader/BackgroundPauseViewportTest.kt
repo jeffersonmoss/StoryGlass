@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
+import com.storyglass.narration.core.WordRange
 import com.storyglass.narration.ui.theme.StoryGlassTheme
 import com.storyglass.narration.ui.theme.ThemeMode
 import org.junit.Assert.assertNull
@@ -22,6 +23,36 @@ class BackgroundPauseViewportTest {
 
     @Test fun scrollReturnsToThePausedWord() = checkReturn(false)
     @Test fun pagesReturnToThePausedWord() = checkReturn(true)
+
+    @Test fun latePausedHighlightRestoresTheWordBeforeAPageBreakButRespectsManualReading() {
+        val text = "We sail west. " + "Another line. ".repeat(200) + "Last word."
+        val start = text.indexOf("sail")
+        val end = start + "sail".length
+        val highlight = mutableStateOf<WordRange?>(null)
+        val follow = ReaderFollowController()
+        compose.setContent {
+            StoryGlassTheme(ThemeMode.LIGHT) {
+                Box(Modifier.size(305.dp, 360.dp)) {
+                    CanonicalTextViewport(
+                        canonicalText = text, highlight = highlight.value, currentOffset = end,
+                        playing = false, textScalePercent = 100, followController = follow,
+                        foreground = true, recenterToken = 0, paged = true,
+                        onPinch = { _, _, _ -> }, onDoubleTap = {}, onWordLongPress = {}
+                    )
+                }
+            }
+        }
+        // On a cold start the character offset arrives before the audio word range.
+        compose.onNodeWithText("west.", substring = true).assertIsDisplayed()
+        compose.runOnIdle { highlight.value = WordRange(start, end) }
+        compose.onNodeWithText("sail west.", substring = true).assertIsDisplayed()
+
+        compose.runOnIdle {
+            follow.onUserScroll()
+            highlight.value = WordRange(text.indexOf("Last"), text.indexOf("Last") + 4)
+        }
+        compose.onNodeWithText("sail west.", substring = true).assertIsDisplayed()
+    }
 
     @Test fun shortParagraphsKeepThePausedLineNearTheBottomAfterDistantJumps() {
         val body = (0..350).joinToString("\n\n") { "Line $it." }

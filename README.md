@@ -28,6 +28,8 @@ StoryGlass normalizes the text of an edition once. A bookmark points into that t
 
 [**Download the example .cb**](examples/The%20Fourth%20Bell.cb) or [the plain EPUB](examples/The%20Fourth%20Bell.epub). On GitHub, open the file and choose **Download raw file**. The example is an original four-paragraph story. Its attached track plays one, two, three and four bells in sequence, so you can check synchronization by ear. For spoken narration, choose an Android voice or [generate a local voice track](docs/build-a-book.md#generate-the-audio).
 
+For a plain EPUB, StoryGlass tries the phone’s default voice if it works offline, then other installed offline voices. To choose your own, open reader actions and tap the voice name. A temporary fallback leaves your saved choice intact. If none are available, install a voice in Android’s text-to-speech settings.
+
 1. Build the app below. Save the `.cb` file to the Android device and choose **Import book** in StoryGlass.
 2. Double-tap **The Fourth Bell** to open it. A single tap selects it. Hold the library entry to write book or author notes.
 3. Choose **Audiobook** in reader actions and press Play. Each paragraph has a 4.5-second sound cue.

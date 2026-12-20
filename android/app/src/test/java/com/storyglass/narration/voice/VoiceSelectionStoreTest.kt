@@ -16,16 +16,4 @@ class VoiceSelectionStoreTest {
         assertEquals(identity, VoiceSelectionStore(context).load())
         assertTrue(store.isPrivate(context))
     }
-
-    @Test fun `exact primary and liked backup roles persist privately`() {
-        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val store = VoiceSelectionStore(context).also { it.clear() }
-        val roles = InstalledVoiceRoles(
-            InstalledVoiceIdentity("engine", VoiceRoleContract.PRIMARY_NAME, VoiceRoleContract.PRIMARY_LOCALE),
-            InstalledVoiceIdentity("engine", VoiceRoleContract.LIKED_BACKUP_NAME, VoiceRoleContract.LIKED_BACKUP_LOCALE)
-        )
-        store.saveRoles(roles)
-        assertEquals(roles, VoiceSelectionStore(context).loadRoles())
-        assertTrue(store.isPrivate(context))
-    }
 }
