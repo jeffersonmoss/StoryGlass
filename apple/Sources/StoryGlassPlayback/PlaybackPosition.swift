@@ -77,13 +77,14 @@ public final class ReadingText {
         }
         let proposed = direct(origin, step, targetOffset)
         let forward = NarrationStep.forward
+        let oneWord = forward.fallbackMilliseconds / Int64(forward.rawValue)
         guard step == .backward, proposed > 0,
-              origin - proposed <= forward.maximumMilliseconds else { return proposed }
+              origin - proposed < forward.maximumMilliseconds + oneWord else { return proposed }
         func preview(_ from: Int64) -> Int64 {
             direct(from, forward, target(from: offsetAt(from), step: forward))
         }
         let returned = preview(proposed)
-        guard returned >= origin else { return proposed }
+        guard returned > origin - oneWord else { return proposed }
         let overlap = -step.fallbackMilliseconds - forward.fallbackMilliseconds
         let adjusted = max(0, origin - (returned - proposed) - overlap)
         if adjusted == 0 || preview(adjusted) <= origin - overlap { return adjusted }

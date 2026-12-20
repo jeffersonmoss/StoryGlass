@@ -47,7 +47,7 @@ Suppose you pause halfway through a paragraph, then flip back two screens to che
 
 In slow speech a 25-word target can exceed the allowed seek distance. Previous can then fall back to 10 seconds, while Next still finds a valid word 15 seconds away. Both commands go in the correct direction, but together they skip five seconds of the story.
 
-The [cue map](../android/app/src/main/java/com/storyglass/narration/audiobook/AudiobookCueMap.kt) previews Next from the proposed rewind point before moving the player. If the return would reach or pass the departure time, it allows two seconds of overlap and checks again. A final distance bound covers an abrupt change of pace. The player receives one seek and keeps no button history. Next always works independently. Near the beginning of the recording, there may be too little audio to rewind far enough. A visible location can also stay fixed during a timing gap while the recording moves.
+The [cue map](../android/app/src/main/java/com/storyglass/narration/audiobook/AudiobookCueMap.kt) previews Next from the proposed rewind point before moving the player. If the return would leave less than one typical word (400 ms) of overlap, it aims for two seconds and checks again. A final distance bound covers an abrupt change of pace. The player receives one seek and keeps no button history. Next always works independently. Near the beginning of the recording, there may be too little audio to rewind far enough. A visible location can also stay fixed during a timing gap while the recording moves.
 
 ## Ask has a reading boundary
 

@@ -275,7 +275,10 @@ class AudiobookCueMap(
         // Preview it on the timeline. Nothing touches the player until we pick one target.
         val forward = HeadsetSkipPolicy.FORWARD
         val departure = elapsed(origin)
-        if (elapsed(proposed) == 0L || departure - elapsed(proposed) > forward.maximumMs) return proposed
+        // A few milliseconds of overlap can still be the same word. Keep at least
+        // one ordinary word's worth of audio when the recording has room.
+        val oneWordMs = forward.fallbackMs / forward.words
+        if (elapsed(proposed) == 0L || departure - elapsed(proposed) >= forward.maximumMs + oneWordMs) return proposed
         fun preview(from: RewindTarget): Long {
             val position = canonicalAt(from.chunkIndex, from.positionMs)
             val next = position?.takeUnless { it.isTimingGap }?.let {
@@ -284,7 +287,7 @@ class AudiobookCueMap(
             return elapsed(directSkip(from, forward, next))
         }
         val returned = preview(proposed)
-        if (returned < departure) return proposed
+        if (returned <= departure - oneWordMs) return proposed
 
         // Allow the normal overlap. If this lands in yet another timing regime, the
         // longest allowed forward jump gives a hard bound without a search loop.

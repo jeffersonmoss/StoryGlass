@@ -39,6 +39,9 @@ final class PlaybackPositionTests: XCTestCase {
             XCTAssertLessThan(returned, origin)
             XCTAssertLessThan(offset(returned)!, offset(origin)!)
         }
+        let coarse = book.audioTarget(from: 40_150, duration: 80_000, step: .backward,
+            targetOffset: 30 * 5, offsetAt: offset, timeAt: { Int64($0 / 5) * 800 })
+        XCTAssertLessThanOrEqual(skip(coarse, .forward), 38_150)
         XCTAssertEqual(skip(40_000, .forward), 56_000)
         XCTAssertEqual(skip(400, .backward), 0)
         XCTAssertEqual(book.audioTarget(from: 39_000, duration: 80_000, step: .backward,

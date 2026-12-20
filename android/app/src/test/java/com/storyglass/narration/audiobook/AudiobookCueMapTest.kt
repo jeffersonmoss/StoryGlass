@@ -73,6 +73,9 @@ class AudiobookCueMapTest {
             assertTrue(at(returned) < at(departure))
             assertTrue(departure - back <= 20_000)
         }
+        // Simulate a coarse anchor. Next would land just 150 ms earlier in the very same word.
+        val coarse = map.skipTarget(0, 40_150, HeadsetSkipPolicy.BACK, 30 * 5)
+        assertTrue(step(coarse.positionMs, HeadsetSkipPolicy.FORWARD) <= 38_150)
         // A standalone Next still gets all 20 words. No command history is involved.
         assertEquals(56_000L, step(40_000, HeadsetSkipPolicy.FORWARD))
         assertEquals(0L, step(400, HeadsetSkipPolicy.BACK))
