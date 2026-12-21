@@ -13,7 +13,10 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.semantics.SemanticsActions
 import com.storyglass.narration.createReaderComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -80,7 +83,9 @@ class ReaderTextSelectionComposeTest {
         compose.waitForIdle()
     }
 
-    private fun menuShowing(): Boolean = compose.onAllNodesWithText("Copy").fetchSemanticsNodes().isNotEmpty()
+    // Copy is an icon-only action now, so look for the action strip itself rather than its old text label.
+    private fun menuShowing(): Boolean =
+        compose.onAllNodesWithTag(ReaderTextSelectionTags.MENU).fetchSemanticsNodes().isNotEmpty()
 
     private fun paragraphNode(text: String, occurrence: Int) = compose.onAllNodesWithText(text)[occurrence]
 
@@ -128,7 +133,8 @@ class ReaderTextSelectionComposeTest {
             // Finger stays below/outside the text caret by its original grab offset.
             swipe(center, center + (target - anchor), 400L)
         }
-        compose.waitForIdle()
+        // Releasing the handle starts a fresh dictionary lookup off the UI thread.
+        compose.waitUntil(5_000L) { menuShowing() }
     }
 
     @Test fun `long press shows handles without narration and Narrate uses selected canonical start`() {
@@ -247,5 +253,24 @@ class ReaderTextSelectionComposeTest {
 
         assertEquals(6 to 7, copied.single())
         assertEquals("I", shortWordText.substring(copied.single().first, copied.single().second))
+    }
+
+    @Test fun `selection shows a separate definition group and three named icon actions`() {
+        mount()
+        longPressWord(occurrence = 1, charOffset = harborStartInParagraph + 2)
+
+        compose.onNodeWithTag(ReaderTextSelectionTags.NARRATE)
+            .assertContentDescriptionEquals("Play the book from here").assertIsEnabled()
+        compose.onNodeWithTag(ReaderTextSelectionTags.LOOK_UP)
+            .assertContentDescriptionEquals("Search selected words online").assertIsEnabled()
+        compose.onNodeWithTag(ReaderTextSelectionTags.COPY)
+            .assertContentDescriptionEquals("Copy").assertIsEnabled()
+        // A single word always gets a card: its entry, "No entry", or "Offline dictionary unavailable"
+        // when no dictionary asset is present in this unit test.
+        compose.onNodeWithTag("reader-definition").assertExists()
+        compose.onNodeWithTag("reader-selection-wikipedia").assertExists()
+        val menu = compose.onNodeWithTag(ReaderTextSelectionTags.MENU).fetchSemanticsNode().boundsInRoot
+        val card = compose.onNodeWithTag("reader-definition").fetchSemanticsNode().boundsInRoot
+        assertFalse("definition and actions are separate surfaces", menu.overlaps(card))
     }
 }

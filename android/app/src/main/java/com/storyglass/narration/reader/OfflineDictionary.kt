@@ -11,6 +11,13 @@ import java.util.zip.InflaterInputStream
 
 internal data class DictionaryEntry(val word: String, val pronunciation: String, val definition: String)
 
+/** Separates "this word is not in the dictionary" from "no dictionary could be read". */
+internal sealed interface DictionaryLookup {
+    data class Found(val entries: List<DictionaryEntry>) : DictionaryLookup
+    data object NoEntry : DictionaryLookup
+    data object Unavailable : DictionaryLookup
+}
+
 /**
  * SGD1 is local to the dictionary compiler. The original books, their offsets
  * and the StoryGlass database are independent of this optional asset.
@@ -24,8 +31,39 @@ internal object OfflineDictionary {
     private const val MAX_BLOCK = 65536
     private const val DIRECTORY_END = 4 + (BUCKETS + 1) * 4
 
-    fun lookup(assets: AssetManager, selection: String): List<DictionaryEntry> =
-        assets.openFd("dictionary.sgd").use { file ->
+    /** An optional custom dictionary takes precedence over the bundled WordNet index. */
+    const val PERSONAL_ASSET = "dictionary.sgd"
+    const val FALLBACK_ASSET = "english.sgd"
+
+    /**
+     * Opens [PERSONAL_ASSET], or [FALLBACK_ASSET] only when the personal file is absent.
+     * A missing word in a readable dictionary is [DictionaryLookup.NoEntry]; no readable
+     * dictionary (absent or corrupt) is [DictionaryLookup.Unavailable].
+     */
+    fun lookupWithFallback(assets: AssetManager, selection: String): DictionaryLookup =
+        lookupWithFallback(selection) { asset, query -> lookup(assets, query, asset) }
+
+    /** [open] throws [java.io.FileNotFoundException] for an absent asset. */
+    internal fun lookupWithFallback(
+        selection: String,
+        open: (asset: String, query: String) -> List<DictionaryEntry>
+    ): DictionaryLookup {
+        val entries = try {
+            try {
+                open(PERSONAL_ASSET, selection)
+            } catch (_: java.io.FileNotFoundException) {
+                open(FALLBACK_ASSET, selection)
+            }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return DictionaryLookup.Unavailable
+        }
+        return if (entries.isEmpty()) DictionaryLookup.NoEntry else DictionaryLookup.Found(entries)
+    }
+
+    fun lookup(assets: AssetManager, selection: String, asset: String = PERSONAL_ASSET): List<DictionaryEntry> =
+        assets.openFd(asset).use { file ->
             lookup(selection) { offset, length ->
                 require(offset >= 0 && length in 1..MAX_BLOCK && offset.toLong() + length <= file.length)
                 val bytes = ByteArray(length)

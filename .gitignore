@@ -21,6 +21,7 @@ captures/
 *.pem
 *.p12
 *.sgd
+!android/app/src/main/assets/english.sgd
 __pycache__/
 .pytest_cache/
 .venv/

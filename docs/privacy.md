@@ -36,7 +36,7 @@ Reading an imported book, playing its attached audio and following the text work
 - Android’s document picker gives StoryGlass access to files you select. Import creates private copies, including the source, extracted text and installed attachments. Deleting the original in Downloads does not remove those copies. You may need significant free space during import.
 - The app’s local database holds library information, reading positions, session history, bookmarks, notes, chat turns and usage records. These records are not individually encrypted by StoryGlass. App backup is disabled in the [manifest](../android/app/src/main/AndroidManifest.xml). Removing the app or clearing its data can lose local progress. Keep your original files separately.
 - **Export** creates another copy of the normalized book text and its edition metadata at your chosen destination. A cloud-backed document provider may sync it. The export is not a backup of sessions or bookmarks.
-- The preview does not ship the personal dictionary, library, API credentials or a book catalog. The only book in this repository is an original example. Import files from sources you trust. A locally prepared bundle can pass all integrity checks without being signed by a known publisher.
+- The preview ships an offline English dictionary derived from Princeton WordNet. It excludes the developer’s personal library and credentials. The only book in this repository is an original example. Import files from sources you trust. A locally prepared bundle can pass all integrity checks without being signed by a known publisher.
 
 ### Optional network operations
 
@@ -66,4 +66,6 @@ Reading boundaries constrain what the app supplies. A ledger can be wrong, and a
 
 See [the request builder](../android/app/src/main/java/com/storyglass/narration/providers/ProviderPipeline.kt), [credential storage](../android/app/src/main/java/com/storyglass/narration/settings/CredentialStore.kt), [clipboard provider](../android/app/src/main/java/com/storyglass/narration/chat/ClipboardTextProvider.kt) and [debug trace](../android/app/src/main/java/com/storyglass/narration/diagnostics/MediaCommandTrace.kt).
 
-The separate [Book Factory workflow](book-factory.md) can submit an entire book for synthesis and analysis. The [local example tools](build-a-book.md) do not call those services. This document describes the source preview. A consumer release still needs specialist privacy and legal review.
+## Desktop Book Factory
+
+[Book Factory](book-factory.md#run-book-factory) runs locally. Its state directory can hold copies of books, audio, notes and generation records. Keep the dashboard address private. Local speech and the [example tools](build-a-book.md) use no inference service. Enabling either hosted option sends book content to OpenRouter and model providers for synthesis or analysis. This can include the entire book and may incur charges. Only process material you have permission to send.

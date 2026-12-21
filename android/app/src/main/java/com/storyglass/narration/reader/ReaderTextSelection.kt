@@ -8,10 +8,31 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.TravelExplore
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.unit.Constraints
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,7 +41,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -266,7 +286,6 @@ private val MenuGap = 8.dp
  * handles whose paragraph is off screen are hidden (a dragged handle stays under the finger).
  */
 @Composable
-@OptIn(ExperimentalLayoutApi::class)
 internal fun ReaderSelectionOverlay(
     state: ReaderTextSelectionState,
     canonicalText: String,
@@ -283,8 +302,22 @@ internal fun ReaderSelectionOverlay(
     modifier: Modifier = Modifier
 ) {
     var size by remember { mutableStateOf(IntSize.Zero) }
-    var menuSize by remember { mutableStateOf(IntSize.Zero) }
+    var boxInWindow by remember { mutableStateOf(Offset.Zero) }
     val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val safeDrawing = WindowInsets.safeDrawing
+    val safeInsets = SafeInsetsPx(
+        safeDrawing.getLeft(density, layoutDirection).toFloat(),
+        safeDrawing.getTop(density).toFloat(),
+        safeDrawing.getRight(density, layoutDirection).toFloat(),
+        safeDrawing.getBottom(density).toFloat()
+    )
+    val rootView = LocalView.current.rootView
+    val rootSize = IntSize(rootView.width, rootView.height)
+    // Lookup starts once the selection settles (long press or handle release); a drag cancels it.
+    val definition = rememberReaderDefinitionState(
+        canonicalText, state.selection?.takeIf { state.draggingHandle == null }
+    )
     val currentParagraphs by rememberUpdatedState(paragraphs)
     val currentLayouts by rememberUpdatedState(layouts)
     val currentOrigin by rememberUpdatedState(contentOrigin)
@@ -334,7 +367,13 @@ internal fun ReaderSelectionOverlay(
         }
     }
 
-    Box(modifier.fillMaxSize().onSizeChanged { size = it }) {
+    Box(
+        modifier.fillMaxSize()
+            .onSizeChanged { size = it }
+            .onGloballyPositioned { boxInWindow = it.positionInWindow() }
+            // Traversal order: handles, then the definition card, then the action strip.
+            .semantics { isTraversalGroup = true }
+    ) {
         val selection = state.selection?.takeIf { it.endUtf16 <= canonicalText.length } ?: return@Box
         val heightPx = size.height.toFloat()
         val dragging = state.draggingHandle
@@ -358,52 +397,215 @@ internal fun ReaderSelectionOverlay(
             ReaderSelectionHandleControl(ReaderSelectionHandle.End, anchor, state, currentApplyDrag)
         }
 
-        if (dragging == null) {
-            val gapPx = with(density) { MenuGap.toPx() }
-            val reservePx = with(density) { (HandleKnobCenterBelowStem + HandleKnobRadius).toPx() }
+        // Surfaces hide while a handle is dragged or the text is moving, and are placed again on release.
+        if (dragging == null && !listState.isScrollInProgress) {
+            val unit = density.density
+            val handleTopPx = with(density) { HandleStemOverlap.toPx() }
+            val handleTargetPx = with(density) { ReaderChromeContract.MIN_TARGET_DP.dp.toPx() }
+            val viewport = safeViewport(size, boxInWindow, safeInsets, rootSize)
+            // T and B bound the visible selection lines and the hanging handle hit areas. A selection
+            // end that is off screen extends the bound to that viewport edge.
+            val top = startAnchor?.let { minOf(it.top, endAnchor?.top ?: it.top) } ?: viewport.top
+            val bottom = endAnchor?.let { end ->
+                maxOf(end.bottom, startAnchor?.bottom ?: end.bottom) - handleTopPx + handleTargetPx
+            } ?: viewport.bottom
             val anchorXs = listOfNotNull(startAnchor?.x, endAnchor?.x)
-            val anchorX = if (anchorXs.isEmpty()) size.width / 2f else anchorXs.average().toFloat()
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                tonalElevation = 6.dp,
-                shadowElevation = 4.dp,
-                modifier = Modifier
-                    .offset {
-                        val topLeft = ReaderTextSelectionMath.menuTopLeft(
-                            startAnchor?.top, endAnchor?.bottom, anchorX,
-                            menuSize.width.toFloat(), menuSize.height.toFloat(),
-                            size.width.toFloat(), heightPx, gapPx, reservePx
-                        )
-                        IntOffset(topLeft.x.roundToInt(), topLeft.y.roundToInt())
-                    }
-                    .onSizeChanged { menuSize = it }
-                    .pointerInput(Unit) { detectTapGestures(onTap = {}) }
-                    .testTag(ReaderTextSelectionTags.MENU)
-                    .semantics { paneTitle = "Selected text actions" }
-            ) {
-                val cardWidth = with(density) { size.width.toDp() - 32.dp }.coerceIn(0.dp, 328.dp)
-                Column(Modifier.width(cardWidth)) {
-                    ReaderDefinition(canonicalText, selection, with(density) { heightPx.toDp() * 0.4f - 56.dp })
-                    FlowRow(Modifier.padding(horizontal = 4.dp)) {
-                        val padding = PaddingValues(horizontal = 8.dp)
-                        TextButton(onCopy, Modifier.testTag(ReaderTextSelectionTags.COPY), contentPadding = padding) {
-                            Text("Copy")
-                        }
-                        TextButton(onNarrate, Modifier.testTag(ReaderTextSelectionTags.NARRATE), contentPadding = padding) {
-                            Text("Narrate")
-                        }
-                        TextButton(onLookUp, Modifier.testTag(ReaderTextSelectionTags.LOOK_UP), contentPadding = padding) {
-                            Text("Web")
-                        }
-                        TextButton(onWikipedia, Modifier.testTag("reader-selection-wikipedia"), contentPadding = padding) {
-                            Text("Wikipedia")
-                        }
-                    }
-                }
+            val anchorX = if (anchorXs.isEmpty()) (viewport.left + viewport.right) / 2f else anchorXs.average().toFloat()
+            val selected = remember(canonicalText, selection) {
+                canonicalText.substring(selection.startUtf16, selection.endUtf16)
             }
+            ReaderSelectionSurfaces(
+                definition = definition,
+                selected = selected,
+                presentationKey = selection,
+                viewport = viewport, selectionTop = top, selectionBottom = bottom, anchorX = anchorX, unit = unit,
+                onCopy = onCopy, onNarrate = onNarrate, onLookUp = onLookUp, onWikipedia = onWikipedia
+            )
         }
     }
 }
+
+/** The overlay box clipped to the window's safe drawing area, in overlay pixels. */
+private fun safeViewport(size: IntSize, boxInWindow: Offset, insets: SafeInsetsPx, root: IntSize): SelectionViewport {
+    val full = SelectionViewport(0f, 0f, size.width.toFloat(), size.height.toFloat())
+    if (root.width <= 0 || root.height <= 0) return full
+    val clipped = SelectionViewport(
+        maxOf(0f, insets.left - boxInWindow.x),
+        maxOf(0f, insets.top - boxInWindow.y),
+        minOf(size.width.toFloat(), root.width - insets.right - boxInWindow.x),
+        minOf(size.height.toFloat(), root.height - insets.bottom - boxInWindow.y)
+    )
+    return if (clipped.width > 0f && clipped.height > 0f) clipped else full
+}
+
+private data class SafeInsetsPx(val left: Float, val top: Float, val right: Float, val bottom: Float)
+
+/** Separate definition and action groups, placed by [ReaderSelectionPlacement] and faded in once ready. */
+@Composable
+private fun ReaderSelectionSurfaces(
+    definition: ReaderDefinitionState,
+    selected: String,
+    presentationKey: ReaderTextSelection,
+    viewport: SelectionViewport,
+    selectionTop: Float,
+    selectionBottom: Float,
+    anchorX: Float,
+    unit: Float,
+    onCopy: () -> Unit,
+    onNarrate: () -> Unit,
+    onLookUp: () -> Unit,
+    onWikipedia: () -> Unit
+) {
+    val context = LocalContext.current
+    val reduceMotion = remember(context) {
+        android.provider.Settings.Global.getFloat(
+            context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f
+        ) == 0f
+    }
+    // A local lookup takes milliseconds; wait briefly so the strip does not jump when the card arrives.
+    var waitedForLookup by remember(presentationKey) { mutableStateOf(false) }
+    LaunchedEffect(presentationKey) {
+        delay(LOOKUP_WAIT_MS)
+        waitedForLookup = true
+    }
+    val pending = definition == ReaderDefinitionState.Pending && !waitedForLookup
+    if (pending) return
+    val hasCard = ReaderDefinitionRules.showsCard(definition)
+    var expanded by remember(selected) { mutableStateOf(false) }
+    val fade = remember { Animatable(0f) }
+    LaunchedEffect(presentationKey, hasCard) {
+        if (reduceMotion) fade.snapTo(1f) else {
+            fade.snapTo(0f)
+            fade.animateTo(1f, tween(FADE_MS))
+        }
+    }
+    val copyReason = ReaderSelectedTextActions.copyDisabledReason(selected)
+    val searchReason = ReaderSelectedTextActions.searchDisabledReason(selected)
+    val showWikipedia = ReaderDefinitionRules.showsWikipedia(selected) && searchReason == null
+    val orientation = ReaderSelectionPlacement.orientation(viewport.width, unit)
+
+    Layout(
+        contents = listOf<@Composable () -> Unit>(
+            {
+                if (hasCard) Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    tonalElevation = 6.dp,
+                    shadowElevation = 4.dp,
+                    modifier = Modifier
+                        .graphicsLayer { alpha = fade.value }
+                        .pointerInput(Unit) { detectTapGestures(onTap = {}) }
+                        .semantics {
+                            isTraversalGroup = true
+                            traversalIndex = 1f
+                            paneTitle = "Definition"
+                        }
+                ) {
+                    ReaderDefinitionCard(
+                        definition, expanded, onMore = { expanded = true },
+                        showWikipedia = showWikipedia, onWikipedia = onWikipedia
+                    )
+                }
+            },
+            {
+                ReaderSelectionActionStrip(
+                    orientation, copyReason, searchReason, onNarrate, onLookUp, onCopy,
+                    Modifier.graphicsLayer { alpha = fade.value }
+                )
+            }
+        ),
+        modifier = Modifier.fillMaxSize()
+    ) { (cardMeasurables, stripMeasurables), constraints ->
+        val cardWidth = ReaderSelectionPlacement.cardWidth(viewport.width, unit).roundToInt()
+        val card = cardMeasurables.firstOrNull()
+        // Expanded cards hold a lazy list, which has no intrinsic height: they take the full cap.
+        val natural = when {
+            card == null || cardWidth <= 0 -> null
+            expanded -> Float.MAX_VALUE
+            else -> card.maxIntrinsicHeight(cardWidth).toFloat()
+        }
+        val placement = ReaderSelectionPlacement.place(viewport, selectionTop, selectionBottom, anchorX, natural, unit)
+        val strip = stripMeasurables.firstOrNull()?.measure(
+            Constraints.fixed(placement.strip.width.roundToInt(), placement.strip.height.roundToInt())
+        )
+        val cardPlaceable = placement.card?.let { rect ->
+            card?.measure(Constraints.fixed(cardWidth, rect.height.roundToInt().coerceAtLeast(0)))
+        }
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            placement.card?.let { rect -> cardPlaceable?.place(rect.x.roundToInt(), rect.y.roundToInt()) }
+            strip?.place(placement.strip.x.roundToInt(), placement.strip.y.roundToInt())
+        }
+    }
+}
+
+/** Three adjacent 48 dp icon targets in a 152 x 56 dp strip (vertical when the width cannot hold it). */
+@Composable
+private fun ReaderSelectionActionStrip(
+    orientation: SelectionStripOrientation,
+    copyDisabledReason: String?,
+    searchDisabledReason: String?,
+    onPlay: () -> Unit,
+    onSearch: () -> Unit,
+    onCopy: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        tonalElevation = 6.dp,
+        shadowElevation = 4.dp,
+        modifier = modifier
+            .pointerInput(Unit) { detectTapGestures(onTap = {}) }
+            .testTag(ReaderTextSelectionTags.MENU)
+            .semantics {
+                isTraversalGroup = true
+                traversalIndex = 2f
+                paneTitle = "Selected text actions"
+            }
+    ) {
+        val buttons: @Composable () -> Unit = {
+            SelectionActionButton(
+                Icons.Outlined.PlayArrow, "Play the book from here", null, onPlay, ReaderTextSelectionTags.NARRATE
+            )
+            SelectionActionButton(
+                Icons.Outlined.TravelExplore, "Search selected words online", searchDisabledReason, onSearch,
+                ReaderTextSelectionTags.LOOK_UP
+            )
+            SelectionActionButton(
+                Icons.Outlined.ContentCopy, "Copy", copyDisabledReason, onCopy, ReaderTextSelectionTags.COPY
+            )
+        }
+        if (orientation == SelectionStripOrientation.Horizontal) {
+            Row(Modifier.padding(4.dp)) { buttons() }
+        } else {
+            Column(Modifier.padding(4.dp)) { buttons() }
+        }
+    }
+}
+
+@Composable
+private fun SelectionActionButton(
+    icon: ImageVector,
+    label: String,
+    disabledReason: String?,
+    onClick: () -> Unit,
+    tag: String
+) {
+    IconButton(
+        onClick = onClick,
+        enabled = disabledReason == null,
+        modifier = Modifier
+            .size(ReaderChromeContract.MIN_TARGET_DP.dp)
+            .testTag(tag)
+            .semantics {
+                contentDescription = label
+                if (disabledReason != null) stateDescription = "Unavailable: $disabledReason"
+            }
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp))
+    }
+}
+
+private const val LOOKUP_WAIT_MS = 250L
+private const val FADE_MS = 120
 
 @Composable
 private fun ReaderSelectionHandleControl(
@@ -436,7 +638,10 @@ private fun ReaderSelectionHandleControl(
             }
             .size(ReaderChromeContract.MIN_TARGET_DP.dp)
             .testTag(tag)
-            .semantics { contentDescription = description }
+            .semantics {
+                contentDescription = description
+                traversalIndex = 0f
+            }
             // Keyed by handle only: a re-key would cancel the drag each time the handle moves.
             .pointerInput(handle) {
                 awaitEachGesture {

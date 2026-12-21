@@ -1,6 +1,6 @@
 # Build a Complete Book
 
-This is the reproducible, local path. It uses the same edition identity, bundle and package contracts as [Book Factory](book-factory.md). You can do it by hand without an AI account.
+For an automatic run from EPUB or MOBI, use the [Book Factory queue](book-factory.md#run-book-factory). This guide walks through each step by hand. It uses the same edition identity, bundle and package contracts as [Book Factory](book-factory.md). You can do it by hand without an AI account.
 
 ## Run a round trip first
 
@@ -14,7 +14,7 @@ python3 -m zipfile -l 'The Fourth Bell.storyaudio'
 cd ..
 ```
 
-This generates the source EPUB, canonical export, editable ledger, Markdown, Story Bundle, indexed sound track and complete package. The four paragraphs in the example are deliberately simple enough for the fixture generator to predict Android’s text exactly. For any other book, get the export from Android.
+This generates the source EPUB, canonical export, editable ledger, Markdown, Story Bundle, indexed sound track and complete package. The four paragraphs in the example are deliberately simple enough for the fixture generator to predict Android’s text exactly. For any other book, get the export from the Android app or let Book Factory run its parser on your computer.
 
 ## Start with your own text
 

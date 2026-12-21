@@ -21,7 +21,7 @@ StoryGlass normalizes the text of an edition once. A bookmark points into that t
 | Listen and follow | Pick **Android voice** or **Audiobook** in reader actions. Scroll mode keeps recently spoken lines visible. Pages mode advances one screen at a time. |
 | Listen with the screen off | Pause from the lock screen and return to the passage you heard. Previous targets 25 words back and Next targets 20 words ahead. Near a book boundary or a gap in timing the actual distance can vary. |
 | Go back | Drag away from live narration to reread. Return to playback to follow again, or use reading history to revisit a session. |
-| Start here | Long-press a word, adjust the handles and choose **Narrate**. Copy, web search and Wikipedia are also available. |
+| Start here | Hold a word to see an offline definition. Use the separate strip to play from that word, search or copy a selection. Drag the handles to adjust the excerpt. |
 | Ask StoryGlass | Double-tap the text. A matching Story Bundle lets the app select facts up to the current point. Ask is optional and uses your own provider key. [Check what gets sent](docs/privacy.md) before enabling it. |
 
 ## Try The Fourth Bell
@@ -35,7 +35,7 @@ For a plain EPUB, StoryGlass tries the phone’s default voice if it works offli
 3. Choose **Audiobook** in reader actions and press Play. Each paragraph has a 4.5-second sound cue.
 4. Import the plain EPUB as well. The same edition stays in the library with its existing attachments and position.
 
-The example, import, local playback and tests work without a cloud account. The commercial dictionary from my personal build is excluded. The preview supports an optional dictionary asset.
+The example, import, local playback and tests work without a cloud account. The included English dictionary uses [Princeton WordNet](android/THIRD_PARTY_NOTICES.md#princeton-wordnet-30) and works offline.
 
 ## Build for Android
 
@@ -62,7 +62,7 @@ python3 -m scripts.demo demo-output
 python3 -m unittest discover -s tests -v
 ```
 
-Use a fresh output directory. [Build a book](docs/build-a-book.md) takes you from the reader’s canonical export through local speech, a reviewed reading ledger and packaging. [Book Factory](docs/book-factory.md) explains the larger workflow I use to run many books in parallel, including which jobs use models, where the evidence comes from and how interrupted work resumes.
+Use a fresh output directory. [Build a book](docs/build-a-book.md) takes you from the reader’s canonical export through local speech, a reviewed reading ledger and packaging. To run the [Book Factory dashboard](docs/book-factory.md#run-book-factory), start `python3 -m tools.book_factory --serve` and open the private address it prints. You can also queue a batch from the command line. Local speech is the default. Hosted narration and Story Bible generation are optional and may incur charges.
 
 ## Engineering notes
 
@@ -71,6 +71,6 @@ Use a fresh output directory. [Build a book](docs/build-a-book.md) takes you fro
 - [Verification](docs/testing.md) explains how to reproduce the checks and what they do not establish.
 - [Data and permissions](docs/privacy.md) covers local copies, credentials, browser handoff, lock-screen excerpts and provider requests.
 
-The [Apple playback package](apple) contains Swift position handling and iOS media commands for a future reader. The Android app is the only complete reader in this repository.
+The [Apple playback package](apple) contains the Swift position logic and iOS media commands. The Android app is the only complete reader in this repository.
 
 This is a source preview. There is no hosted content library, signed consumer release or Play Store listing here. Use books and audio you have permission to process. StoryGlass does not acquire books or remove DRM. No project-wide license has been selected. [Third-party notices](android/THIRD_PARTY_NOTICES.md) apply to the included components.

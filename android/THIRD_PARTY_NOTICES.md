@@ -36,3 +36,7 @@ The [license](gradle/wrapper/LICENSE) and [notice](gradle/wrapper/NOTICE)
 are copied from the pinned Gradle distribution. Its list of components
 describes the distribution the wrapper downloads. It does not establish
 a project-wide license for StoryGlass.
+
+## Princeton WordNet 3.0
+
+The offline [English dictionary](app/src/main/assets/english.sgd) includes WordNet senses and adds inflection aliases. The [full WordNet license](app/src/main/assets/English%20dictionary%20license.txt) ships in the APK. See the [rebuild script](../scripts/build_english_dictionary.py).

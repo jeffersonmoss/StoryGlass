@@ -46,6 +46,24 @@ object ReaderSelectedTextActions {
         if (byteCount > maxBytes) return ClipboardCopyResult.TooLarge(byteCount, maxBytes)
         return writer.write(COPY_LABEL, selected)
     }
+
+    /** The reason Copy is disabled for [selected], or null when [copy] would accept it. */
+    fun copyDisabledReason(selected: String, maxBytes: Int = DEFAULT_MAX_COPY_BYTES): String? = when {
+        selected.isEmpty() -> "Select some text first"
+        selected.utf8ByteCount() > maxBytes -> "Selection too large to copy; select a shorter excerpt"
+        else -> null
+    }
+
+    /** The reason online search is disabled for [selected], or null when the lookup would open a browser. */
+    fun searchDisabledReason(selected: String): String? {
+        val query = selected.trim()
+        return when {
+            query.isEmpty() -> "Select some text first"
+            query.length > ReaderSelectedTextLookup.MAX_SEARCH_CHARS ->
+                "Select up to ${ReaderSelectedTextLookup.MAX_SEARCH_CHARS} characters to search"
+            else -> null
+        }
+    }
 }
 
 enum class ReaderLookupResult {

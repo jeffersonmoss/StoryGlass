@@ -2,9 +2,58 @@
 
 I start with a DRM-free book I supply. I want to listen to it, pick up the same line on screen, switch to a synthesized voice and ask about a character without turning a page ahead. That takes more than an audio file. I need a reliable connection between the exact book, the recording and what the reader has learned.
 
-This is how my desktop Book Factory works. The [public walkthrough](build-a-book.md) reproduces the file handoffs with a local voice, an original sample and a small ledger. It needs neither a paid model nor my desktop service. This repository includes the Android reader and portable tools. The personal queue, hosted inference workers, acoustic models and device delivery service are separate.
+## Run Book Factory
 
-## One book through the factory
+Run the [portable queue](../tools/book_factory) from the repository root with Python 3.10 or newer. It runs on your computer. The default path uses no inference service.
+
+- Install `espeak-ng` and `ffmpeg` with the `libopus` encoder. For MOBI conversion, install Calibre with `ebook-convert` on your PATH.
+- Set up the [Android build](../README.md#build-for-android). The factory runs the reader’s EPUB parser in a host test, so you can build a book without a phone or emulator. Gradle downloads dependencies on first use. With a matching export from the reader, use `--canonical-export path/to/canonical.zip` with one source to skip Gradle.
+- Use a private, writable local filesystem with hard links and enough space for the source, intermediate audio and finished archive. Keep working files outside source control.
+
+Try the whole pipeline with the included story and its reading ledger. Use a fresh folder for the example.
+
+```sh
+python3 -m scripts.demo demo-output
+python3 -m tools.book_factory \
+  --state demo-output/work --output demo-output/finished \
+  --ledger demo-output/ledger.json \
+  --story-bible "demo-output/The Fourth Bell Plot Bible.md" \
+  "demo-output/The Fourth Bell.epub"
+```
+
+The new `.cb` under `demo-output/finished` contains speech, the text, the reviewed notes and their spoiler boundaries. The package in the top-level demo directory uses bell tones as a timing check.
+
+### Queue and dashboard
+
+```sh
+python3 -m tools.book_factory --serve --limit 2
+```
+
+Open the local address printed in the terminal. It contains an access key. Keep it private. Drag books into the page. The dashboard listens only on the loopback interface. Pause or resume work, retry an item or force one book to start above the normal limit. A forced start leaves the saved limit unchanged. Stop the server before using the same state directory from another command.
+
+For a batch without the dashboard, run `python3 -m tools.book_factory "First.epub" "Second.mobi"`. The queue and working files default to `~/.local/share/storyglass/state` and the completed packages to `~/.local/share/storyglass/output`. Restart with the same state directory to revisit jobs. The Android export step runs once at a time because it shares one build directory. Other stages can overlap across books.
+
+For a MOBI path the factory reuses a matching sibling EPUB or creates one beside the source. Browser uploads operate on copies in the private inbox. The browser cannot write back beside your original. The factory preserves working files for retries, including book text and, for hosted work, generation records.
+
+### Optional hosted work
+
+The default includes a recording and skips the Bible unless you supply one. Pair `--ledger` with `--story-bible` for a single matching edition. [Prepare and check the evidence](build-a-book.md#make-a-story-bible) before sharing a package.
+
+For hosted work, set `OPENROUTER_API_KEY` in the process environment. Keep it out of source files and shell history. Set `BIBLE_MODEL` to an OpenRouter model ID for this example.
+
+```sh
+python3 -m tools.book_factory --kokoro bf_lily --bible-model "${BIBLE_MODEL:?set a model ID}" "Book.epub"
+```
+
+Each option is independent. `--kokoro` sends narration text to OpenRouter for Kokoro. `--bible-model` sends text for evidence extraction and synthesis. Both can send the entire book in parts, incur charges and fail if no provider satisfies the requested data policy. Restarting interrupted requests can cost money. Check the generated notes against their evidence before relying on them.
+
+Both portable voices produce [v1 cues](audio-index.md). eSpeak measures a phrase at a time. Kokoro measures decoded batches of phrases. Each supplies real audio durations, with approximate timing inside the measured interval. The reader also understands the finer v2 and v3 indexes.
+
+## My production workflow
+
+The portable version contains the scheduler, local dashboard, automatic text export, narration, note generation and packaging. My larger setup also uses acoustic alignment, personal notifications and device delivery. Those pieces are separate.
+
+### One book through the factory
 
 | Stage | What runs | What the next stage receives |
 | --- | --- | --- |
